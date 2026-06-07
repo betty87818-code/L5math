@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>第五單元：小數 - 數學進階挑戰</title>
+  <!-- 載入 Tailwind CSS 框架 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 React 核心庫 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- 載入 Babel (用來在瀏覽器編譯 React 語法) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <style>
+    /* 自訂進場動畫 */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes zoomIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes slideInUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    
+    .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    .animate-zoom-in { animation: zoomIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .animate-slide-up { animation: slideInUp 0.4s ease-out forwards; }
+    
+    body { font-family: 'Helvetica Neue', Helvetica, Arial, '微軟正黑體', sans-serif; }
+    
+    /* 幾何圖形背景 */
+    .bg-math-pattern {
+      background-color: #f0f9ff;
+      background-image: 
+        linear-gradient(#e0f2fe 2px, transparent 2px),
+        linear-gradient(90deg, #e0f2fe 2px, transparent 2px),
+        linear-gradient(#e0f2fe 1px, transparent 1px),
+        linear-gradient(90deg, #e0f2fe 1px, transparent 1px);
+      background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+      background-position: -2px -2px, -2px -2px, -1px -1px, -1px -1px;
+    }
+  </style>
+</head>
+<body class="bg-math-pattern min-h-screen">
+  <!-- React 應用程式的掛載點 -->
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- 圖示元件 ---
+    const Icon = ({ name, size = 24, className = "" }) => {
+      const icons = {
+        Play: '<polygon points="5 3 19 12 5 21 5 3"></polygon>',
+        Users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>',
+        Crown: '<polygon points="2 4 5 16 12 11 19 16 22 4 2 4"></polygon><polyline points="2 20 22 20"></polyline>',
+        Volume2: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>',
+        VolumeX: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>',
+        Star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+        ArrowRight: '<line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline>',
+        RotateCcw: '<polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>',
+        CheckCircle2: '<circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline>',
+        XCircle: '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>',
+        Calculator: '<rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="14.01"></line><line x1="12" y1="14" x2="12" y2="14.01"></line><line x1="8" y1="14" x2="8" y2="14.01"></line><line x1="16" y1="18" x2="16" y2="18.01"></line><line x1="12" y1="18" x2="12" y2="18.01"></line><line x1="8" y1="18" x2="8" y2="18.01"></line><line x1="16" y1="10" x2="16" y2="10.01"></line><line x1="12" y1="10" x2="12" y2="10.01"></line><line x1="8" y1="10" x2="8" y2="10.01"></line>'
+      };
+      return (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} dangerouslySetInnerHTML={{ __html: icons[name] }} />
+      );
+    };
+
+    // --- 音效系統 ---
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      playTone(freq, type, duration, vol = 0.1) {
+        if (!this.enabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+      }
+      playClick() { this.init(); this.playTone(600, 'sine', 0.1, 0.05); }
+      playCorrect() { 
+        this.init(); 
+        this.playTone(523.25, 'sine', 0.1, 0.1); 
+        setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.1), 100); 
+        setTimeout(() => this.playTone(783.99, 'sine', 0.2, 0.1), 200); 
+      }
+      playWrong() {
+        this.init();
+        this.playTone(150, 'sawtooth', 0.3, 0.1);
+        setTimeout(() => this.playTone(100, 'sawtooth', 0.3, 0.1), 150);
+      }
+      playVictory() {
+        this.init();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          setTimeout(() => this.playTone(freq, 'square', 0.2, 0.1), i * 150);
+        });
+        setTimeout(() => this.playTone(1046.50, 'square', 0.6, 0.1), notes.length * 150);
+      }
+    }
+    const sfx = new SoundFX();
+
+    // --- 第五單元 題目資料 (前 15 題基礎題) ---
+    const lessonQuestions = [
+      { q: "把一張色紙平分成10份，1份是幾張？", options: ["1 張", "0.1 張", "10 張", "0.01 張"], answer: "0.1 張" },
+      { q: "「0.1」的正確讀法是什麼？", options: ["一", "十分之一", "零點一", "零一"], answer: "零點一" },
+      { q: "把10份中的3份塗上顏色，塗色的部分是幾張？", options: ["3 張", "0.3 張", "1.3 張", "0.03 張"], answer: "0.3 張" },
+      { q: "10個「0.1」合起來是多少？", options: ["0.1", "1", "10", "100"], answer: "1" },
+      { q: "11個0.1條橘色積木合起來是幾條？", options: ["0.11 條", "1.1 條", "11 條", "110 條"], answer: "1.1 條" },
+      { q: "1.7這個數字中，表示有幾個0.1？", options: ["1 個", "7 個", "17 個", "70 個"], answer: "17 個" },
+      { q: "在定位板上，記錄有幾個「0.1」的位置叫作什麼？", options: ["個位", "十位", "百位", "十分位"], answer: "十分位" },
+      { q: "「5.4」是由幾個1和幾個0.1合起來的？", options: ["5個1和4個0.1", "4個1和5個0.1", "54個1", "54個0.1"], answer: "5個1和4個0.1" },
+      { q: "比較大小：0.4 和 0.6，哪一個比較大？", options: ["0.4 比較大", "0.6 比較大", "一樣大", "無法比較"], answer: "0.6 比較大" },
+      { q: "比較大小：2.7 和 3，哪一個比較大？", options: ["2.7 比較大", "3 比較大", "一樣大", "無法比較"], answer: "3 比較大" },
+      { q: "比較大小時，應該先比哪一個位數？", options: ["十分位", "個位", "小數點", "隨便比都可以"], answer: "個位" },
+      { q: "0.4 + 0.3 = ?", options: ["0.1", "0.7", "1.7", "7"], answer: "0.7" },
+      { q: "用直式計算小數加減法時，最重要的是要把什麼對齊？", options: ["數字的最後一位", "數字的第一位", "小數點", "不用特別對齊"], answer: "小數點" },
+      { q: "0.7 - 0.5 = ?", options: ["1.2", "0.2", "2", "0.02"], answer: "0.2" },
+      { q: "計算 1 - 0.3 時，可以把「1」看作多少來計算？", options: ["10", "0.1", "1.0", "100"], answer: "1.0" }
+    ];
+
+    // --- 升級版 5 題進階魔王題 ---
+    const challengeData = [
+      { q: "進階挑戰：姐姐有一條長 8 公分的緞帶，包裝禮物用掉 45 毫米後，還剩下幾公分？", options: ["3.5 公分", "4.5 公分", "35 公分", "4.3 公分"], answer: "3.5 公分" },
+      { q: "進階挑戰：「5 個 1 和 24 個 0.1」合起來的數，比「8」少了多少？", options: ["0.6", "1.4", "0.4", "1.6"], answer: "0.6" },
+      { q: "進階挑戰：水壺裡有 3 公升水，哥哥喝了 0.8 公升，弟弟喝了 1.3 公升。水壺裡的水比一開始「少了」幾公升？", options: ["0.9 公升", "2.1 公升", "1.1 公升", "1.9 公升"], answer: "2.1 公升" },
+      { id: "bamboo", q: "進階挑戰：一根 3 公尺的竹竿，露出水面 1.2 公尺，插在土裡 0.6 公尺，在水裡的部分長多少公尺？", options: ["1.2 公尺", "1.8 公尺", "2.4 公尺", "0.8 公尺"], answer: "1.2 公尺" },
+      { q: "進階挑戰：甲繩長 2 公分 4 毫米，乙繩長 2.5 公分，丙繩長 23 毫米。哪一條繩子「最短」？", options: ["甲繩", "乙繩", "丙繩", "一樣短"], answer: "丙繩" }
+    ];
+
+    const shuffle = (array) => {
+      const newArr = [...array];
+      for (let i = newArr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+      }
+      return newArr;
+    };
+
+    const generateGameQuestions = () => {
+      const selectedChallenges = shuffle(challengeData).slice(0, 5);
+      const formattedChallenges = selectedChallenges.map(item => ({
+        ...item, // 保留 id 屬性
+        options: shuffle([...item.options]),
+        isChallenge: true
+      }));
+      return [...lessonQuestions, ...formattedChallenges];
+    };
+
+    // 數學專屬排位稱號
+    const getRankInfo = (score) => {
+      if (score === 20) return { title: "👑 小數點精算大師", color: "text-blue-600", bg: "bg-blue-100 border-blue-400", desc: "太神啦！連魔王題都完全征服了！" };
+      if (score >= 18) return { title: "🧮 幾何邏輯專家", color: "text-indigo-500", bg: "bg-indigo-100 border-indigo-400", desc: "非常厲害！數學邏輯非常清晰！" };
+      if (score >= 15) return { title: "📏 公分毫米達人", color: "text-teal-600", bg: "bg-teal-100 border-teal-400", desc: "表現很棒！換算和加減都難不倒你！" };
+      if (score >= 10) return { title: "🍕 披薩平分高手", color: "text-amber-500", bg: "bg-amber-100 border-amber-400", desc: "繼續加油！多練習進階題會更熟練！" };
+      return { title: "💦 漏水的小水杯", color: "text-slate-400", bg: "bg-slate-100 border-slate-300", desc: "沒關係，我們再把定位板拿出來練習一次吧！" };
+    };
+
+    function App() {
+      const [gameState, setGameState] = useState('home'); 
+      const [playerName, setPlayerName] = useState('');
+      const [questions, setQuestions] = useState([]);
+      const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+      const [score, setScore] = useState(0);
+      const [selectedAnswer, setSelectedAnswer] = useState(null);
+      const [soundEnabled, setSoundEnabled] = useState(true);
+
+      const handleStartGame = (e) => {
+        e.preventDefault();
+        if (!playerName.trim()) return;
+        sfx.playClick();
+        setQuestions(generateGameQuestions());
+        setCurrentQuestionIndex(0);
+        setScore(0);
+        setSelectedAnswer(null);
+        setGameState('playing');
+      };
+
+      const handleAnswerClick = (option) => {
+        if (selectedAnswer) return; 
+        setSelectedAnswer(option);
+        const isCorrect = option === questions[currentQuestionIndex].answer;
+        if (isCorrect) {
+          setScore(score + 1);
+          sfx.playCorrect();
+        } else {
+          sfx.playWrong();
+        }
+      };
+
+      const nextQuestion = () => {
+        sfx.playClick();
+        if (currentQuestionIndex < questions.length - 1) {
+          setCurrentQuestionIndex(currentQuestionIndex + 1);
+          setSelectedAnswer(null);
+        } else {
+          setGameState('end');
+          sfx.playVictory();
+        }
+      };
+
+      const toggleSound = () => {
+        sfx.enabled = !soundEnabled;
+        setSoundEnabled(!soundEnabled);
+        if (!soundEnabled) sfx.playClick();
+      };
+
+      const getButtonClass = (optionText) => {
+        const baseClass = "flex flex-col items-center justify-center p-4 md:p-6 min-h-[120px] text-2xl md:text-3xl rounded-2xl font-bold shadow-[0_6px_0_rgba(0,0,0,0.2)] transition-all duration-200 ";
+        
+        if (!selectedAnswer) {
+          return baseClass + "bg-blue-500 hover:bg-blue-400 text-white active:shadow-[0_0px_0_rgba(0,0,0,0.2)] active:translate-y-1";
+        }
+        const isCorrectOption = optionText === questions[currentQuestionIndex].answer;
+        const isSelectedOption = optionText === selectedAnswer;
+
+        if (isCorrectOption) {
+          return baseClass + "bg-green-500 text-white shadow-none translate-y-1 border-4 border-yellow-300 z-10 animate-bounce";
+        } else if (isSelectedOption && !isCorrectOption) {
+          return baseClass + "bg-red-500 text-white opacity-60 shadow-none translate-y-1";
+        } else {
+          return baseClass + "bg-gray-300 text-gray-500 opacity-50 shadow-none translate-y-1";
+        }
+      };
+
+      return (
+        <div className="flex flex-col font-sans selection:bg-blue-200">
+          {/* Header */}
+          <header className="bg-white/90 backdrop-blur-sm p-4 shadow-sm flex justify-between items-center text-blue-900 border-b-4 border-blue-300 sticky top-0 z-50">
+            <div className="text-xl md:text-2xl font-black tracking-widest flex items-center">
+              <Icon name="Calculator" className="mr-2 text-blue-600" />
+              第五單元：小數
+            </div>
+            <div className="flex items-center space-x-4">
+              <button onClick={toggleSound} className="p-2 bg-blue-100 rounded-full text-blue-700 hover:bg-blue-200 transition-colors">
+                {soundEnabled ? <Icon name="Volume2" /> : <Icon name="VolumeX" />}
+              </button>
+              {gameState === 'playing' && (
+                <div className="flex space-x-4 text-lg font-bold">
+                  <div className="bg-blue-100 px-4 py-1 rounded-full text-blue-800 hidden md:block">
+                    題數: {currentQuestionIndex + 1} / {questions.length}
+                  </div>
+                  <div className="bg-amber-100 px-4 py-1 rounded-full text-amber-600 flex items-center">
+                    <Icon name="Star" className="w-5 h-5 mr-1" /> {score}
+                  </div>
+                </div>
+              )}
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 w-full max-w-6xl mx-auto p-4 flex flex-col justify-center min-h-[calc(100vh-80px)]">
+            
+            {/* HOME SCREEN */}
+            {gameState === 'home' && (
+              <div className="bg-white/95 backdrop-blur-md rounded-3xl p-10 md:p-16 shadow-2xl text-center animate-zoom-in border-t-8 border-blue-500">
+                <h1 className="text-5xl md:text-7xl font-black text-blue-700 mb-6 drop-shadow-sm">
+                  小數計算挑戰賽
+                </h1>
+                <p className="text-xl md:text-2xl text-blue-600 mb-12 font-bold">
+                  挑戰全新魔王題！全對 20 題，奪下「小數點精算大師」稱號！
+                </p>
+                
+                <div className="flex flex-col md:flex-row justify-center items-center gap-6">
+                  <button 
+                    onClick={() => { sfx.playClick(); setGameState('login'); }}
+                    className="w-full md:w-auto flex justify-center items-center bg-blue-600 text-white text-3xl font-black py-6 px-12 rounded-2xl shadow-[0_8px_0_rgb(29,78,216)] hover:bg-blue-500 hover:translate-y-1 active:shadow-none active:translate-y-2 transition-all"
+                  >
+                    <Icon name="Users" className="mr-4" size={36} />
+                    點我開始測驗
+                  </button>
+                  
+                  <button 
+                    onClick={() => { sfx.playClick(); setGameState('ranks'); }}
+                    className="w-full md:w-auto flex justify-center items-center bg-amber-500 text-white text-3xl font-black py-6 px-12 rounded-2xl shadow-[0_8px_0_rgb(214,158,46)] hover:bg-amber-400 hover:translate-y-1 active:shadow-none active:translate-y-2 transition-all"
+                  >
+                    <Icon name="Crown" className="mr-4" size={36} />
+                    查看排位階級表
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* LOGIN SCREEN */}
+            {gameState === 'login' && (
+              <div className="bg-white/95 backdrop-blur-md rounded-3xl p-10 md:p-20 shadow-2xl max-w-2xl mx-auto w-full text-center animate-slide-up border-t-8 border-blue-500">
+                <h2 className="text-4xl font-black text-blue-800 mb-8">拿出你的計算紙！</h2>
+                <form onSubmit={handleStartGame} className="flex flex-col items-center">
+                  <label className="text-2xl font-bold text-gray-600 mb-4 block">請輸入你的座號或姓名：</label>
+                  <input 
+                    type="text" 
+                    maxLength={10}
+                    required
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    placeholder="例如：3號 小明"
+                    className="w-full text-center text-3xl p-4 border-4 border-blue-200 rounded-xl mb-8 focus:outline-none focus:border-blue-500 transition-colors bg-blue-50 text-blue-900"
+                  />
+                  <button 
+                    type="submit"
+                    className="flex items-center bg-blue-600 text-white text-3xl font-bold py-4 px-12 rounded-full shadow-[0_6px_0_rgb(29,78,216)] hover:bg-blue-500 hover:translate-y-1 active:shadow-none active:translate-y-2 transition-all"
+                  >
+                    <Icon name="Play" className="mr-2" size={32} />
+                    出發！
+                  </button>
+                </form>
+                <button 
+                  onClick={() => { sfx.playClick(); setGameState('home'); }}
+                  className="mt-8 text-gray-500 hover:text-gray-700 font-bold underline"
+                >
+                  返回首頁
+                </button>
+              </div>
+            )}
+
+            {/* PLAYING SCREEN */}
+            {gameState === 'playing' && questions.length > 0 && (
+              <div className="flex flex-col h-full animate-fade-in duration-300">
+                <div className="w-full bg-blue-200/50 h-3 rounded-full mb-6 overflow-hidden shadow-inner">
+                  <div 
+                    className="bg-blue-500 h-full transition-all duration-500 ease-out"
+                    style={{ width: `${(currentQuestionIndex / questions.length) * 100}%` }}
+                  ></div>
+                </div>
+
+                <div className={`bg-white/95 backdrop-blur-sm rounded-3xl p-8 md:p-12 shadow-xl mb-6 text-center border-b-8 flex flex-col items-center justify-center relative overflow-hidden ${questions[currentQuestionIndex].isChallenge ? 'border-amber-400 bg-amber-50' : 'border-blue-400'}`}>
+                  <h2 className="text-3xl md:text-5xl font-black text-gray-800 leading-tight z-10 relative">
+                    {questions[currentQuestionIndex].isChallenge && <span className="block text-amber-600 text-xl md:text-2xl mb-2">🔥 魔王計算題 🔥</span>}
+                    {questions[currentQuestionIndex].q}
+                  </h2>
+                  
+                  {/* --- 竹竿題目專屬示意圖 --- */}
+                  {questions[currentQuestionIndex].id === 'bamboo' && (
+                    <svg viewBox="0 0 450 250" className="w-full max-w-lg mx-auto h-auto drop-shadow-sm bg-white rounded-2xl p-4 border-2 border-dashed border-sky-300 mt-6">
+                      {/* Sky */}
+                      <rect x="10" y="10" width="430" height="90" fill="#f0f9ff" rx="4"/>
+                      {/* Water */}
+                      <rect x="10" y="100" width="430" height="90" fill="#bae6fd" />
+                      <path d="M 10 100 Q 30 95, 50 100 T 90 100 T 130 100 T 170 100 T 210 100 T 250 100 T 290 100 T 330 100 T 370 100 T 410 100 T 440 100" fill="none" stroke="#38bdf8" strokeWidth="3"/>
+                      {/* Mud */}
+                      <rect x="10" y="190" width="430" height="50" fill="#d6d3d1" rx="4"/>
+
+                      {/* Bamboo Pole */}
+                      <rect x="220" y="20" width="20" height="210" fill="#4ade80" stroke="#166534" strokeWidth="2" rx="2"/>
+                      <line x1="220" y1="60" x2="240" y2="60" stroke="#166534" strokeWidth="2"/>
+                      <line x1="220" y1="100" x2="240" y2="100" stroke="#166534" strokeWidth="2"/>
+                      <line x1="220" y1="140" x2="240" y2="140" stroke="#166534" strokeWidth="2"/>
+                      <line x1="220" y1="180" x2="240" y2="180" stroke="#166534" strokeWidth="2"/>
+                      <line x1="220" y1="220" x2="240" y2="220" stroke="#166534" strokeWidth="2"/>
+
+                      {/* Labels */}
+                      <text x="200" y="65" fontSize="20" fill="#0369a1" textAnchor="end" fontWeight="bold">露出水面 1.2 公尺</text>
+                      <text x="200" y="150" fontSize="24" fill="#0284c7" textAnchor="end" fontWeight="900">水裡 ? 公尺</text>
+                      <text x="200" y="220" fontSize="20" fill="#57534e" textAnchor="end" fontWeight="bold">插在土裡 0.6 公尺</text>
+
+                      {/* Right Bracket (Total Length) */}
+                      <path d="M 260 20 L 280 20 L 280 230 L 260 230" fill="none" stroke="#334155" strokeWidth="3"/>
+                      <text x="295" y="135" fontSize="24" fill="#334155" fontWeight="900">全長 3 公尺</text>
+                    </svg>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 flex-1">
+                  {questions[currentQuestionIndex].options.map((option, index) => (
+                    <button
+                      key={index}
+                      onClick={() => handleAnswerClick(option)}
+                      className={getButtonClass(option)}
+                      disabled={selectedAnswer !== null}
+                    >
+                      <span className="drop-shadow-sm">{option}</span>
+                      {selectedAnswer && option === questions[currentQuestionIndex].answer && (
+                        <Icon name="CheckCircle2" className="absolute top-4 right-4 text-white opacity-90" size={40} />
+                      )}
+                      {selectedAnswer === option && option !== questions[currentQuestionIndex].answer && (
+                        <Icon name="XCircle" className="absolute top-4 right-4 text-white opacity-90" size={40} />
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <div className={`mt-8 flex justify-center transition-opacity duration-300 ${selectedAnswer ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+                  <button
+                    onClick={nextQuestion}
+                    className="flex items-center bg-gray-800 text-white text-2xl font-bold py-4 px-10 rounded-2xl shadow-[0_6px_0_rgb(31,41,55)] hover:bg-gray-700 hover:translate-y-1 active:translate-y-2 active:shadow-none transition-all"
+                  >
+                    {currentQuestionIndex === questions.length - 1 ? '觀看我的排位' : '下一題'} 
+                    <Icon name="ArrowRight" className="ml-2" size={32} />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* END SCREEN */}
+            {gameState === 'end' && (() => {
+              const finalScore = score + (selectedAnswer === questions[currentQuestionIndex].answer ? 1 : 0);
+              const rank = getRankInfo(finalScore);
+              
+              return (
+                <div className="bg-white/95 backdrop-blur-md rounded-3xl p-10 md:p-20 shadow-2xl text-center animate-slide-up border-t-8 border-yellow-400 relative overflow-hidden">
+                  <h2 className="text-3xl md:text-4xl font-bold text-gray-600 mb-2">測驗完成，{playerName}！</h2>
+                  <p className="text-xl text-gray-500 mb-8">你的得分：{finalScore} / 20</p>
+                  
+                  <div className={`p-8 rounded-3xl inline-block mb-10 border-4 ${rank.bg} transform hover:scale-105 transition-transform`}>
+                    <p className="text-2xl font-bold text-gray-600 mb-2">獲得排位稱號</p>
+                    <h1 className={`text-5xl md:text-7xl font-black ${rank.color} drop-shadow-md mb-6 whitespace-nowrap`}>
+                      {rank.title}
+                    </h1>
+                    <p className="text-2xl font-bold text-gray-700">{rank.desc}</p>
+                  </div>
+
+                  <div className="flex flex-col md:flex-row justify-center gap-6">
+                    <button 
+                      onClick={() => { sfx.playClick(); setGameState('home'); }}
+                      className="flex justify-center items-center bg-blue-600 text-white text-2xl font-bold py-4 px-8 rounded-full shadow-[0_6px_0_rgb(29,78,216)] hover:bg-blue-500 hover:translate-y-1 active:shadow-none active:translate-y-2 transition-all"
+                    >
+                      <Icon name="RotateCcw" className="mr-2" size={32} />
+                      回首頁再戰
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* RANKS EXPLANATION SCREEN */}
+            {gameState === 'ranks' && (
+              <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 md:p-12 shadow-2xl animate-fade-in h-full flex flex-col border-t-8 border-blue-500">
+                <div className="text-center mb-8 relative">
+                  <h2 className="text-4xl md:text-6xl font-black text-blue-600 drop-shadow-md">
+                    🏆 數學排位階級表 🏆
+                  </h2>
+                  <button 
+                    onClick={() => { sfx.playClick(); setGameState('home'); }}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 bg-blue-100 p-3 rounded-full hover:bg-blue-200 text-blue-800"
+                    title="回首頁"
+                  >
+                    <Icon name="RotateCcw" size={28} />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto pr-2 space-y-4 max-w-3xl mx-auto w-full">
+                  {[
+                    { s: 20, t: "👑 小數點精算大師", c: "text-blue-600 bg-blue-100 border-blue-400" },
+                    { s: "18-19", t: "🧮 幾何邏輯專家", c: "text-indigo-500 bg-indigo-100 border-indigo-400" },
+                    { s: "15-17", t: "📏 公分毫米達人", c: "text-teal-600 bg-teal-100 border-teal-400" },
+                    { s: "10-14", t: "🍕 披薩平分高手", c: "text-amber-500 bg-amber-100 border-amber-400" },
+                    { s: "9分以下", t: "💦 漏水的小水杯", c: "text-slate-500 bg-slate-100 border-slate-300" }
+                  ].map((rank, idx) => (
+                    <div key={idx} className={`flex items-center justify-between p-6 md:p-8 rounded-2xl border-4 ${rank.c}`}>
+                      <div className="text-3xl md:text-4xl font-black">{rank.t}</div>
+                      <div className="text-2xl md:text-4xl font-bold text-gray-700 bg-white/80 px-6 py-2 rounded-full shadow-sm">
+                        {rank.s} 分
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
